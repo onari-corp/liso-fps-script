@@ -126,7 +126,7 @@ $LisoLogAtual = Join-Path $LisoLogs ("liso-{0:yyyyMMdd-HHmmss}.log" -f (Get-Date
 # ---------------------------------------------------------------------------
 
 $Cor = @{
-    Marca  = 'Green'
+    Marca  = 'Cyan'
     Texto  = 'White'
     Suave  = 'DarkGray'
     Ok     = 'Green'
