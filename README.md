@@ -23,6 +23,7 @@ O único ajuste que reduz uma proteção do Windows é o da proteção VBS, no p
 | Arquivo | Para que serve |
 | --- | --- |
 | [`Liso-FPS.ps1`](Liso-FPS.ps1) | O modelo com todo o código. O site só troca o bloco `LISO:SELECAO` (perfil e lista de ajustes). |
+| [`Liso-Connection.ps1`](Liso-Connection.ps1) | O Liso Connection, arquivo único e igual para todos: escolhe o DNS mais rápido, testa a conexão, limpa o cache de DNS e ajusta a placa de rede. É exatamente o arquivo que o site entrega em `/conexao`. |
 | [`perfis/`](perfis) | Os arquivos oficiais de cada perfil, exatamente iguais aos que o site entrega. |
 | [`SHA256SUMS.txt`](SHA256SUMS.txt) | A impressão digital (SHA-256) de cada arquivo oficial. |
 
@@ -86,6 +87,18 @@ Cada ajuste tem quatro partes no script: **Detectar** (salva o estado atual), **
 | Processador sem modo de descanso (+temperatura) | O processador não entra em modo de descanso e responde na hora. Aumenta o consumo e a temperatura. | `ociosidade` |
 | Desligar a proteção VBS (+FPS, -segurança) | Desliga a segurança baseada em virtualização e a integridade de memória. Pode dar alguns FPS a mais em processadores mais antigos, mas o Windows fica menos protegido contra ataques avançados. | `vbs` |
 Itens marcados como "em breve" no script (NVIDIA, placa de vídeo, HDR, não perturbe) ainda não fazem nada e não aparecem no site.
+
+## Liso Connection
+
+Arquivo separado do Liso FPS, para a conexão. Cada ação pede confirmação, e o menu **Desfazer** volta o DNS e a placa de rede como estavam (o estado original fica em `C:\ProgramData\LisoFPS\connection`).
+
+- **Escolher o DNS mais rápido:** testa Cloudflare, Google, Quad9, OpenDNS, AdGuard e o DNS atual no seu PC e troca pelo que você escolher. Não baixa o ping dentro do jogo: acelera sites, launchers e busca de partida.
+- **Testar minha conexão:** ping, oscilação e perda de pacotes até o roteador e até a internet.
+- **Limpar o cache de DNS.**
+- **Placa de rede no máximo:** tira o modo de economia de energia da placa.
+- **Dados sem espera (opcional):** só ajuda jogos antigos que usam TCP.
+
+O arquivo só envia consultas de DNS e pings de teste, e nunca baixa nem instala nada. Para conferir, rode `Get-FileHash .\Liso-Connection.ps1` e compare com `SHA256SUMS.txt`.
 
 ## Achou um problema?
 
