@@ -627,6 +627,17 @@ Register-LisoAjuste -Id 'vbs' -Nome 'Desligar a proteção VBS (+FPS, -seguranç
     (LisoReg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard\Scenarios\HypervisorEnforcedCodeIntegrity' 'Enabled' 0),
     (LisoReg 'HKLM:\SYSTEM\CurrentControlSet\Control\DeviceGuard' 'EnableVirtualizationBasedSecurity' 0)
 )
+# Copilot e recursos de IA: botão da barra, Copilot, Recall (análise de tela) e Click to Do. Usa as chaves de política do Windows.
+Register-LisoAjuste -Id 'copilot-ia' -Nome 'Tirar o Copilot e os recursos de IA do Windows' -Reinicio $true -Registro @(
+    (LisoReg 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\Advanced' 'ShowCopilotButton' 0),
+    (LisoReg 'HKCU:\Software\Policies\Microsoft\Windows\WindowsCopilot' 'TurnOffWindowsCopilot' 1),
+    (LisoReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableAIDataAnalysis' 1),
+    (LisoReg 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\WindowsAI' 'DisableClickToDo' 1)
+)
+# MPO (sobreposição de vídeo): em alguns PCs com G-Sync/FreeSync ou 2 monitores causa piscadas e travadas.
+Register-LisoAjuste -Id 'mpo' -Nome 'Imagem da tela sem camadas extras (menos travadas)' -Reinicio $true -Registro @(
+    (LisoReg 'HKLM:\SOFTWARE\Microsoft\Windows\Dwm' 'OverlayTestMode' 5)
+)
 # Configurações do driver da NVIDIA e do hardware da placa ficam fora do script por enquanto
 # (precisam de ferramenta do fabricante). Seguem registrados para o site e o script falarem a mesma língua.
 Register-LisoAjuste -Id 'nv-global' -Nome 'Configurações NVIDIA para todos os jogos'
