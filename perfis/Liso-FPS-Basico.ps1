@@ -897,6 +897,31 @@ function Get-LisoChecagens {
         }
     }
 
+    # Placa em uso: PC ou notebook com placa integrada (do processador) e dedicada.
+    # No PC de mesa, se o cabo do monitor está na placa-mãe, só a integrada tem imagem e a dedicada fica parada.
+    try {
+        $placas = @(Get-CimInstance Win32_VideoController -ErrorAction Stop | Where-Object { $_.Name -notmatch 'Basic Display|Remote|Virtual|Microsoft' })
+        $dedicadas = @($placas | Where-Object { $_.Name -match 'NVIDIA|GeForce|Quadro|Radeon RX|Radeon\(TM\) RX|Radeon Pro|Arc\(TM\) [AB]\d' })
+        $integradas = @($placas | Where-Object { $dedicadas.PNPDeviceID -notcontains $_.PNPDeviceID })
+        if ($dedicadas.Count -and $integradas.Count) {
+            $nomeD = ($dedicadas[0].Name -replace '\s+', ' ').Trim(); $nomeI = ($integradas[0].Name -replace '\s+', ' ').Trim()
+            if (Get-CimInstance Win32_Battery -ErrorAction SilentlyContinue) {
+                [pscustomobject]@{
+                    Nome = 'Placa em uso'; Ok = $true
+                    Detalhe = "Notebook com duas placas: $nomeI e $nomeD"
+                    Dica = 'Vale conferir se o jogo usa a dedicada: Configurações > Sistema > Tela > Elementos gráficos > escolha o jogo > Opções > Alto desempenho.'
+                }
+            } else {
+                $ativa = @($dedicadas | Where-Object { $_.CurrentHorizontalResolution -gt 0 }).Count -gt 0
+                [pscustomobject]@{
+                    Nome = 'Placa em uso'; Ok = $ativa
+                    Detalhe = $(if ($ativa) { "Monitor ligado na placa dedicada ($nomeD)" } else { "Monitor ligado na placa integrada ($nomeI); a dedicada ($nomeD) está parada" })
+                    Dica = $(if ($ativa) { '' } else { 'Com o PC desligado, passe o cabo do monitor para a saída da placa de vídeo (a que fica separada, em geral mais embaixo), não a da placa-mãe.' })
+                }
+            }
+        }
+    } catch { }
+
     # Memória RAM: velocidade em uso x velocidade do pente; DDR4 a 2666 ou menos e DDR5 a 4800 ou menos
     # quase sempre indicam XMP/EXPO desligado na BIOS.
     $pentes = @(Get-CimInstance Win32_PhysicalMemory -ErrorAction SilentlyContinue)
