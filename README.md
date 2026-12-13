@@ -24,6 +24,7 @@ O único ajuste que reduz uma proteção do Windows é o da proteção VBS, no p
 | --- | --- |
 | [`Liso-FPS.ps1`](Liso-FPS.ps1) | O modelo com todo o código. O site só troca o bloco `LISO:SELECAO` (perfil e lista de ajustes). |
 | [`Liso-Connection.ps1`](Liso-Connection.ps1) | O Liso Connection, arquivo único e igual para todos: escolhe o DNS mais rápido, testa a conexão, limpa o cache de DNS e ajusta a placa de rede. É exatamente o arquivo que o site entrega em `/conexao`. |
+| [`Liso-FPS-Diagnostico.ps1`](Liso-FPS-Diagnostico.ps1) | O Diagnóstico do Assistente Liso: só lê o PC (Windows, processador, placa de vídeo, memória e algumas configurações) e salva um relatório em texto. Não muda nada. É exatamente o arquivo que o site entrega. |
 | [`perfis/`](perfis) | Os arquivos oficiais de cada perfil, exatamente iguais aos que o site entrega. |
 | [`SHA256SUMS.txt`](SHA256SUMS.txt) | A impressão digital (SHA-256) de cada arquivo oficial. |
 

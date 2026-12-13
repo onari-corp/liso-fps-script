@@ -1,0 +1,43 @@
+name: Conferir arquivos
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  hashes:
+    name: Impressões digitais (SHA-256)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Cada arquivo bate com o SHA256SUMS.txt
+        run: |
+          set -e
+          while read -r hash name; do
+            file=$(find . -path ./.git -prune -o -type f -name "$name" -print | head -n1)
+            [ -n "$file" ] || { echo "::error::$name está no SHA256SUMS.txt mas não existe"; exit 1; }
+            got=$(sha256sum "$file" | cut -d' ' -f1)
+            [ "$got" = "$hash" ] || { echo "::error::$file: esperado $hash, veio $got"; exit 1; }
+            echo "ok  $file"
+          done < SHA256SUMS.txt
+          for f in $(find . -path ./.git -prune -o -name '*.ps1' -print); do
+            [ "$(basename "$f")" = "Liso-FPS.ps1" ] && continue
+            grep -q " $(basename "$f")$" SHA256SUMS.txt || { echo "::error::$f não está no SHA256SUMS.txt"; exit 1; }
+          done
+  sintaxe:
+    name: PowerShell sem erro de sintaxe
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Analisar cada .ps1
+        shell: pwsh
+        run: |
+          $falhou = $false
+          Get-ChildItem -Recurse -Filter *.ps1 | ForEach-Object {
+            $erros = $null
+            [System.Management.Automation.Language.Parser]::ParseFile($_.FullName, [ref]$null, [ref]$erros) | Out-Null
+            if ($erros) { $falhou = $true; $erros | ForEach-Object { Write-Host "::error file=$($_.Extent.File),line=$($_.Extent.StartLineNumber)::$($_.Message)" } }
+            else { Write-Host "ok  $($_.Name)" }
+          }
+          if ($falhou) { exit 1 }
