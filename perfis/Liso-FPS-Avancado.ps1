@@ -646,11 +646,17 @@ Register-LisoAjuste -Id 'prioridade-jogos' -Nome 'Jogos com prioridade no proces
     (LisoReg "$LisoMmcss\Tasks\Games" 'Scheduling Category' 'High' 'String'),
     (LisoReg "$LisoMmcss\Tasks\Games" 'SFIO Priority' 'High' 'String')
 )
+# Se o Windows negar a leitura, falha em vez de parecer que o ajuste já está aplicado.
+function Get-LisoMMAgent {
+    $agente = Get-MMAgent -ErrorAction Stop
+    if ($null -eq $agente -or $null -eq $agente.MemoryCompression) { throw 'Não foi possível ler a compressão de memória.' }
+    $agente
+}
 Register-LisoAjuste -Id 'compressao' -Nome 'Desligar a compressão de memória (16 GB+)' -Reinicio $true `
     -Aplicavel { $gb = (Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1GB; if ($gb -ge 15.5) { $true } else { 'Só vale com 16 GB de RAM ou mais.' } } `
-    -Detectar { [pscustomobject]@{ Ativa = [bool](Get-MMAgent).MemoryCompression } } `
+    -Detectar { [pscustomobject]@{ Ativa = [bool](Get-LisoMMAgent).MemoryCompression } } `
     -Aplicar { Disable-MMAgent -MemoryCompression -ErrorAction Stop } `
-    -Verificar { -not (Get-MMAgent).MemoryCompression } `
+    -Verificar { -not (Get-LisoMMAgent).MemoryCompression } `
     -Reverter { param($A, $E) if ($E.Ativa) { Enable-MMAgent -MemoryCompression } }
 Register-LisoAjuste -Id 'timer' -Nome 'Relógio do Windows mais preciso nos jogos' -Reinicio $true `
     -Aplicavel { if ((Get-LisoBuild) -ge 22000) { $true } else { 'Só faz diferença no Windows 11.' } } `
@@ -1113,7 +1119,10 @@ function Show-LisoRevisao {
 
 function Invoke-LisoDesfazer {
     Write-LisoTitulo 'Desfazer alterações'
-    $sessoes = @(Get-ChildItem -LiteralPath $LisoBackups -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 9)
+    # Mostra as 8 aplicações mais recentes e sempre a primeira, que guarda os valores originais do PC.
+    $todas = @(Get-ChildItem -LiteralPath $LisoBackups -Directory -ErrorAction SilentlyContinue |
+        Where-Object { Test-Path -LiteralPath (Join-Path $_.FullName 'sessao.json') } | Sort-Object Name -Descending)
+    $sessoes = if ($todas.Count -gt 9) { @($todas[0..7]) + @($todas[-1]) } else { $todas }
     $opcoes = @{}
     $n = 0
     foreach ($s in $sessoes) {
@@ -1125,7 +1134,8 @@ function Invoke-LisoDesfazer {
         $opcoes["$n"] = $dados
         $quando = [datetime]::Parse($dados.data).ToString('dd/MM/yyyy HH:mm')
         Write-Host "   [$n] " -ForegroundColor $Cor.Marca -NoNewline
-        Write-Host ('{0}  ·  perfil {1}  ·  {2} ajustes alterados' -f $quando, $dados.perfil, $alterados) -ForegroundColor $Cor.Texto
+        $marca = if ($todas.Count -gt 9 -and $s -eq $todas[-1]) { '  ·  primeira (valores originais)' } else { '' }
+        Write-Host ('{0}  ·  perfil {1}  ·  {2} ajustes alterados{3}' -f $quando, $dados.perfil, $alterados, $marca) -ForegroundColor $Cor.Texto
     }
     if (-not $n) { Write-Host '   Nenhuma aplicação do Liso FPS encontrada neste PC.' -ForegroundColor $Cor.Suave }
     Write-Host ''
