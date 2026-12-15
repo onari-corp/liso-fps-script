@@ -43,8 +43,8 @@ function Show-LisoLogo {
     Write-Host ''
     for ($i = 0; $i -lt $liso.Count; $i++) {
         Write-Host '   ' -NoNewline
-        Write-Host $liso[$i] -ForegroundColor $Cor.Marca -NoNewline
-        Write-Host $fps[$i] -ForegroundColor $Cor.Texto
+        Write-Host $liso[$i] -ForegroundColor $Cor.Texto -NoNewline
+        Write-Host $fps[$i] -ForegroundColor $Cor.Marca
     }
     Write-Host ''
     Write-Host "   Otimizador de Windows para jogos  ·  versão $LisoVersao" -ForegroundColor $Cor.Suave

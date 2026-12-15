@@ -131,12 +131,18 @@ function Write-LisoLog {
     try { Add-Content -LiteralPath $LisoLogAtual -Value $linha -Encoding UTF8 } catch { }
 }
 
+# Etiqueta colorida, o nome do ajuste e, depois de uma barra vertical, o detalhe (aviso, motivo ou situação).
 function Write-LisoStatus {
-    param([string]$Etiqueta, [string]$Mensagem, [string]$CorEtiqueta = $Cor.Ok)
+    param([string]$Etiqueta, [string]$Mensagem, [string]$CorEtiqueta = $Cor.Ok, [string]$Detalhe = '', [string]$CorMensagem = $Cor.Texto)
     Write-Host '  ' -NoNewline
     Write-Host ('{0,-9}' -f $Etiqueta) -ForegroundColor $CorEtiqueta -NoNewline
-    Write-Host " $Mensagem" -ForegroundColor $Cor.Texto
-    Write-LisoLog "$Etiqueta $Mensagem"
+    Write-Host " $Mensagem" -ForegroundColor $CorMensagem -NoNewline
+    if ($Detalhe) {
+        Write-Host ' | ' -ForegroundColor $Cor.Suave -NoNewline
+        Write-Host $Detalhe -ForegroundColor $CorMensagem -NoNewline
+    }
+    Write-Host ''
+    Write-LisoLog ($(if ($Detalhe) { "$Etiqueta $Mensagem | $Detalhe" } else { "$Etiqueta $Mensagem" }))
 }
 
 function Show-LisoLogo {
@@ -159,8 +165,8 @@ function Show-LisoLogo {
     Write-Host ''
     for ($i = 0; $i -lt $liso.Count; $i++) {
         Write-Host '   ' -NoNewline
-        Write-Host $liso[$i] -ForegroundColor $Cor.Marca -NoNewline
-        Write-Host $fps[$i] -ForegroundColor $Cor.Texto
+        Write-Host $liso[$i] -ForegroundColor $Cor.Texto -NoNewline
+        Write-Host $fps[$i] -ForegroundColor $Cor.Marca
     }
     Write-Host ''
     Write-Host "   Otimizador de Windows para jogos  ·  versão $LisoVersao" -ForegroundColor $Cor.Suave
@@ -182,7 +188,7 @@ function Write-LisoTitulo {
 
 function Write-LisoCampo {
     param([string]$Rotulo, [string]$Valor, [string]$CorValor = $Cor.Texto)
-    Write-Host ('   {0,-12}' -f $Rotulo) -ForegroundColor $Cor.Suave -NoNewline
+    Write-Host ('   {0,-17}' -f $Rotulo) -ForegroundColor $Cor.Suave -NoNewline
     Write-Host $Valor -ForegroundColor $CorValor
 }
 
@@ -800,15 +806,24 @@ Register-LisoAjuste -Id 'inicio-programas' -Nome 'Escolher programas que abrem c
     -Aplicar {
         $ativos = @(Get-LisoProgramasInicio | Where-Object { -not (Test-LisoInicioDesligado $_) })
         Write-Host ''
-        Write-Host '   Programas que abrem junto com o Windows:' -ForegroundColor $Cor.Texto
+        Write-LisoLinha
+        Write-Host '   PROGRAMAS QUE ABREM JUNTO COM O WINDOWS' -ForegroundColor $Cor.Marca
+        Write-LisoLinha
+        Write-Host ''
         for ($i = 0; $i -lt $ativos.Count; $i++) {
             Write-Host ('   {0,2}. ' -f ($i + 1)) -ForegroundColor $Cor.Suave -NoNewline
             Write-Host $ativos[$i].Nome -ForegroundColor $Cor.Texto
         }
         Write-Host ''
         Write-Host '   Digite os números dos que você NÃO quer abrindo sozinhos (ex.: 1,3,5).' -ForegroundColor $Cor.Aviso
-        Write-Host '   T desliga todos. Enter deixa como está. Dá para ligar de novo em Desfazer.' -ForegroundColor $Cor.Suave
+        Write-Host '   ' -NoNewline
+        Write-Host 'T' -ForegroundColor $Cor.Marca -NoNewline; Write-Host ' desliga todos   ' -ForegroundColor $Cor.Texto -NoNewline
+        Write-Host 'Enter' -ForegroundColor $Cor.Marca -NoNewline; Write-Host ' deixa como está   ' -ForegroundColor $Cor.Texto -NoNewline
+        Write-Host 'Dá para ligar de novo em Desfazer.' -ForegroundColor $Cor.Texto
         $resposta = (Read-Host '   Sua escolha').Trim()
+        Write-Host ''
+        Write-LisoLinha
+        Write-Host ''
         $escolhidos = @()
         if ($resposta -match '^[tT]') { $escolhidos = $ativos }
         elseif ($resposta) {
@@ -1039,26 +1054,26 @@ function Invoke-LisoAplicar {
             Write-LisoStatus 'EM BREVE' "$($item.Nome)" $Cor.Suave
         } elseif ($aplicavel -ne $true) {
             $registro.status = 'nao-se-aplica'; $contagem.naoSeAplica++
-            Write-LisoStatus 'PULADO' "$($item.Nome): $aplicavel" $Cor.Suave
+            Write-LisoStatus 'PULADO' $item.Nome $Cor.Suave "$aplicavel" $Cor.Suave
         } else {
             try {
                 $registro.antes = & $ajuste.Detectar $ajuste
                 if (& $ajuste.Verificar $ajuste) {
                     $registro.status = 'ja-estava'; $contagem.jaEstava++
-                    Write-LisoStatus 'OK' "$($item.Nome) (já estava assim)"
+                    Write-LisoStatus 'JÁ ATIVO' $item.Nome 'Gray' 'já configurado' 'Gray'
                 } else {
                     & $ajuste.Aplicar $ajuste
                     if (& $ajuste.Verificar $ajuste) {
                         $registro.status = 'aplicado'; $contagem.aplicado++
                         if ($ajuste.Reinicio) { $reiniciar = $true }
-                        Write-LisoStatus 'OK' $item.Nome
+                        Write-LisoStatus 'APLICADO' $item.Nome $Cor.Ok '' $Cor.Texto
                     } else {
                         throw 'A verificação não confirmou a alteração.'
                     }
                 }
             } catch {
                 $registro.status = 'erro'; $registro.erro = "$_"; $contagem.erro++
-                Write-LisoStatus 'ERRO' "$($item.Nome): $_" $Cor.Erro
+                Write-LisoStatus 'ERRO' $item.Nome $Cor.Erro "$_"
                 try { if ($null -ne $registro.antes) { & $ajuste.Reverter $ajuste $registro.antes } } catch { }
             }
         }
@@ -1073,7 +1088,7 @@ function Invoke-LisoAplicar {
     Write-Host ''
     Write-LisoLinha
     Write-LisoCampo 'Aplicados' "$($contagem.aplicado)" $Cor.Ok
-    Write-LisoCampo 'Já estavam' "$($contagem.jaEstava)"
+    Write-LisoCampo 'Já configurados' "$($contagem.jaEstava)"
     Write-LisoCampo 'Não se aplica' "$($contagem.naoSeAplica)" $Cor.Suave
     Write-LisoCampo 'Em breve' "$($contagem.pendente)" $Cor.Suave
     Write-LisoCampo 'Com erro' "$($contagem.erro)" $(if ($contagem.erro) { $Cor.Erro } else { $Cor.Texto })
@@ -1143,14 +1158,14 @@ function Invoke-LisoDesfazer {
     foreach ($item in $itens) {
         $ajuste = $LisoAjustes[$item.id]
         if ($ajuste.SemDesfazer) {
-            Write-LisoStatus 'AVISO' "$($item.nome): arquivos apagados não voltam." $Cor.Aviso
+            Write-LisoStatus 'AVISO' $item.nome $Cor.Aviso 'arquivos apagados não voltam'
             continue
         }
         try {
             & $ajuste.Reverter $ajuste $item.antes
             Write-LisoStatus 'DESFEITO' $item.nome
         } catch {
-            Write-LisoStatus 'ERRO' "$($item.nome): $_" $Cor.Erro
+            Write-LisoStatus 'ERRO' $item.nome $Cor.Erro "$_"
         }
     }
     if (-not $itens.Count) { Write-Host '   Nada para desfazer nesta aplicação.' -ForegroundColor $Cor.Suave }

@@ -101,8 +101,8 @@ function Show-LisoLogo {
         '╚══════╝╚═╝╚══════╝ ╚═════╝ '
     )
     Write-Host ''
-    foreach ($linha in $liso) { Write-Host "   $linha" -ForegroundColor $Cor.Marca }
-    Write-Host '   C O N N E C T I O N' -ForegroundColor $Cor.Texto
+    foreach ($linha in $liso) { Write-Host "   $linha" -ForegroundColor $Cor.Texto }
+    Write-Host '   C O N N E C T I O N' -ForegroundColor $Cor.Marca
     Write-Host ''
     Write-Host "   Conexão mais estável para jogar  ·  versão $LisoVersao" -ForegroundColor $Cor.Suave
     Write-Host ''
