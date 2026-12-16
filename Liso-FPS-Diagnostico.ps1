@@ -1,6 +1,6 @@
 ﻿<#
     Liso FPS · Diagnóstico do PC
-    https://lisofps.com/assistente/
+    https://lisofps.com.br/assistente/
 
     Este arquivo SÓ LÊ informações do seu PC (Windows, processador, placa de vídeo,
     memória, monitor e plano de energia) e salva um relatório na Área de Trabalho

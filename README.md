@@ -1,6 +1,6 @@
 # Liso FPS · script do Windows
 
-Código aberto do arquivo que o [Liso FPS](https://liso-fps.guilhermeborgesgv.workers.dev) entrega para otimizar o Windows para jogos. É um script PowerShell em texto puro: dá para ler cada linha antes de rodar.
+Código aberto do arquivo que o [Liso FPS](https://lisofps.com.br) entrega para otimizar o Windows para jogos. É um script PowerShell em texto puro: dá para ler cada linha antes de rodar.
 
 ## O que o arquivo faz
 

@@ -1,6 +1,6 @@
 ﻿<#
     Liso FPS · Otimizador de Windows para jogos
-    https://lisofps.com
+    https://lisofps.com.br
 
     Este arquivo é o modelo do script que o site entrega. O site preenche o bloco
     "LISO:SELECAO" com o perfil e os ajustes escolhidos; o resto é igual para todos.
@@ -58,7 +58,7 @@ $LisoItens = @(
 # <<< LISO:SELECAO
 
 $LisoVersao = '0.1.0'
-$LisoSite = 'https://lisofps.com'
+$LisoSite = 'https://lisofps.com.br'
 $LisoDiscord = 'https://discord.gg/vSeW6UWsyF'
 $LisoEmail = 'onari.support@gmail.com'
 $LisoPasta = Join-Path $env:ProgramData 'LisoFPS'

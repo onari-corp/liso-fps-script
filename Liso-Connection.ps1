@@ -1,6 +1,6 @@
 ﻿<#
     Liso Connection · conexão mais estável para jogar
-    Parte do Liso FPS · https://lisofps.com/conexao
+    Parte do Liso FPS · https://lisofps.com.br/conexao
 
     Arquivo igual para todo mundo. O que ele faz, sempre perguntando antes:
       · testa vários DNS no seu PC e troca pelo mais rápido;
@@ -15,7 +15,7 @@
 
 $LisoOrigem = ''
 $LisoVersao = '0.1.0'
-$LisoSite = 'https://lisofps.com'
+$LisoSite = 'https://lisofps.com.br'
 $LisoDiscord = 'https://discord.gg/vSeW6UWsyF'
 $LisoEmail = 'onari.support@gmail.com'
 $LisoPasta = Join-Path $env:ProgramData 'LisoFPS\connection'
