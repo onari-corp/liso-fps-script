@@ -34,7 +34,7 @@ function Test-LisoAdmin {
     return ([Security.Principal.WindowsPrincipal]$identidade).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)
 }
 
-# Reabre em 64 bits e como administrador: pelo arquivo, usa o próprio caminho; pelo comando do site, baixa de novo.
+# Reabre em 64 bits e como administrador pelo próprio arquivo; pelo comando do site, pede para abrir o Terminal como administrador.
 function Restart-Liso {
     param([string]$Motivo)
     $powershell = Join-Path $env:WINDIR 'System32\WindowsPowerShell\v1.0\powershell.exe'
@@ -43,8 +43,6 @@ function Restart-Liso {
     }
     if ($PSCommandPath) {
         $argumentos = "-NoProfile -ExecutionPolicy Bypass -File `"$PSCommandPath`""
-    } elseif ($LisoOrigem) {
-        $argumentos = "-NoProfile -ExecutionPolicy Bypass -Command `"irm '$LisoOrigem' | iex`""
     } else {
         Write-Host ''
         Write-Host "  $Motivo" -ForegroundColor Yellow
