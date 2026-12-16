@@ -200,7 +200,7 @@ function Write-LisoTitulo {
 
 function Write-LisoCampo {
     param([string]$Rotulo, [string]$Valor, [string]$CorValor = $Cor.Texto)
-    Write-Host ('   {0,-17}' -f $Rotulo) -ForegroundColor $Cor.Suave -NoNewline
+    Write-Host ('   {0,-14}' -f $Rotulo) -ForegroundColor $Cor.Suave -NoNewline
     Write-Host $Valor -ForegroundColor $CorValor
 }
 
@@ -849,7 +849,8 @@ Register-LisoAjuste -Id 'inicio-programas' -Nome 'Escolher programas que abrem c
             Set-LisoRegValor $p.Aprovacao $p.ValorAprovacao $bytes 'Binary'
         }
         $script:LisoInicioEscolha = @($escolhidos)
-        Write-LisoStatus 'ESCOLHA' ("{0} programa(s) desligado(s) na inicialização" -f $escolhidos.Count) $Cor.Info
+        if ($escolhidos.Count) { Write-LisoStatus 'ESCOLHA' ("{0} programa(s) desligado(s) na inicialização" -f $escolhidos.Count) $Cor.Info }
+        else { $script:LisoSemMudanca = $true }
     } `
     -Verificar {
         if ($null -eq $script:LisoInicioEscolha) { return $false }
@@ -1072,10 +1073,15 @@ function Invoke-LisoAplicar {
                 $registro.antes = & $ajuste.Detectar $ajuste
                 if (& $ajuste.Verificar $ajuste) {
                     $registro.status = 'ja-estava'; $contagem.jaEstava++
-                    Write-LisoStatus 'JÁ ATIVO' $item.Nome 'Gray' 'já configurado' 'Gray'
+                    Write-LisoStatus 'JÁ ATIVO' $item.Nome 'Gray' '' 'Gray'
                 } else {
+                    $script:LisoSemMudanca = $false
                     & $ajuste.Aplicar $ajuste
-                    if (& $ajuste.Verificar $ajuste) {
+                    if ($script:LisoSemMudanca) {
+                        # O ajuste perguntou e a pessoa não escolheu nada: não mudou nada, então não conta como aplicado.
+                        $registro.status = 'nao-se-aplica'; $contagem.naoSeAplica++
+                        Write-LisoStatus 'PULADO' $item.Nome $Cor.Suave 'nenhum programa escolhido' $Cor.Suave
+                    } elseif (& $ajuste.Verificar $ajuste) {
                         $registro.status = 'aplicado'; $contagem.aplicado++
                         if ($ajuste.Reinicio) { $reiniciar = $true }
                         Write-LisoStatus 'APLICADO' $item.Nome $Cor.Ok '' $Cor.Texto
@@ -1100,8 +1106,8 @@ function Invoke-LisoAplicar {
     Write-Host ''
     Write-LisoLinha
     Write-LisoCampo 'Aplicados' "$($contagem.aplicado)" $Cor.Ok
-    Write-LisoCampo 'Já configurados' "$($contagem.jaEstava)"
-    Write-LisoCampo 'Não se aplica' "$($contagem.naoSeAplica)" $Cor.Suave
+    Write-LisoCampo 'Já ativos' "$($contagem.jaEstava)"
+    Write-LisoCampo 'Pulados' "$($contagem.naoSeAplica)" $Cor.Suave
     Write-LisoCampo 'Em breve' "$($contagem.pendente)" $Cor.Suave
     Write-LisoCampo 'Com erro' "$($contagem.erro)" $(if ($contagem.erro) { $Cor.Erro } else { $Cor.Texto })
     Write-LisoCampo 'Backup' $sessao $Cor.Suave
