@@ -528,8 +528,11 @@ Register-LisoAjuste -Id 'widgets' -Nome 'Tirar widgets e notícias da barra de t
     -Detectar { (Get-LisoRegValor $LisoBarraAvancado 'TaskbarDa'), (Get-LisoRegValor $LisoBarraFeeds 'ShellFeedsTaskbarViewMode') } `
     -Aplicar {
         if ((Get-LisoBuild) -lt 22000) { Set-LisoRegValor $LisoBarraFeeds 'ShellFeedsTaskbarViewMode' 2 'DWord'; return }
-        try { Set-LisoRegValor $LisoBarraAvancado 'TaskbarDa' 0 'DWord' }
-        catch { Write-LisoStatus 'AVISO' 'O Windows não deixou mudar. Desligue em Configurações > Personalização > Barra de tarefas.' $Cor.Aviso }
+        # Nas versões novas do Windows 11 a chave é protegida e a gravação falha (ou não pega).
+        try { Set-LisoRegValor $LisoBarraAvancado 'TaskbarDa' 0 'DWord' } catch { }
+        if ((Get-LisoRegValor $LisoBarraAvancado 'TaskbarDa').Valor -ne 0) {
+            $script:LisoManual = 'o Windows não deixa mudar. Desligue em Configurações > Personalização > Barra de tarefas > Widgets'
+        }
     } `
     -Verificar {
         if ((Get-LisoBuild) -lt 22000) { return ((Get-LisoRegValor $LisoBarraFeeds 'ShellFeedsTaskbarViewMode').Valor -eq 2) }
@@ -566,12 +569,20 @@ function Set-LisoEdgeFundo {
 Register-LisoAjuste -Id 'edge-fundo' -Nome 'Edge não fica aberto escondido' `
     -Detectar { [pscustomobject]@{ Registro = @(foreach ($p in Get-LisoEdgeInicio) { Get-LisoRegValor $p.Aprovacao $p.ValorAprovacao }); Fundo = (Get-LisoEdgeFundo) } } `
     -Aplicar {
+        # Edge sem janela aberta (só rodando escondido): fecha para poder gravar a configuração dele.
+        $edge = @(Get-Process -Name msedge -ErrorAction SilentlyContinue)
+        if ($edge | Where-Object { $_.MainWindowHandle -ne 0 }) {
+            $script:LisoManual = 'feche o Edge e aplique de novo'
+            return
+        }
+        if ($edge) {
+            $edge | Stop-Process -Force -ErrorAction SilentlyContinue
+            Start-Sleep -Milliseconds 800
+        }
         foreach ($p in Get-LisoEdgeInicio) {
             Set-LisoRegValor $p.Aprovacao $p.ValorAprovacao ([byte[]]((3, 0, 0, 0) + [BitConverter]::GetBytes([DateTime]::Now.ToFileTime()))) 'Binary'
         }
-        if (Get-Process -Name msedge -ErrorAction SilentlyContinue) {
-            Write-LisoStatus 'AVISO' 'Feche o Edge e aplique de novo para terminar este ajuste.' $Cor.Aviso
-        } else { Set-LisoEdgeFundo 'false' }
+        Set-LisoEdgeFundo 'false'
     } `
     -Verificar {
         foreach ($p in Get-LisoEdgeInicio) { if (-not (Test-LisoInicioDesligado $p)) { return $false } }
@@ -720,7 +731,7 @@ Register-LisoAjuste -Id 'limpeza' -Nome 'Limpar arquivos inúteis (libera espaç
         # O Windows Update guarda downloads antigos; para limpar essa pasta, pausamos os serviços e depois religamos.
         $servicos = @('wuauserv', 'bits' | ForEach-Object { Get-Service -Name $_ -ErrorAction SilentlyContinue } | Where-Object { $_.Status -eq 'Running' })
         try {
-            foreach ($s in $servicos) { Stop-Service -Name $s.Name -Force -ErrorAction SilentlyContinue }
+            foreach ($s in $servicos) { Stop-Service -Name $s.Name -Force -ErrorAction SilentlyContinue -WarningAction SilentlyContinue }
             Get-LisoArquivosLimpeza | Remove-Item -Force -ErrorAction SilentlyContinue
             foreach ($pasta in Get-LisoPastasLimpeza) {
                 # Remove as pastas que ficaram vazias, das mais fundas para as mais rasas (a pasta principal fica).
@@ -731,7 +742,7 @@ Register-LisoAjuste -Id 'limpeza' -Nome 'Limpar arquivos inúteis (libera espaç
             }
             Clear-RecycleBin -Force -ErrorAction SilentlyContinue
         } finally {
-            foreach ($s in $servicos) { Start-Service -Name $s.Name -ErrorAction SilentlyContinue }
+            foreach ($s in $servicos) { Start-Service -Name $s.Name -ErrorAction SilentlyContinue -WarningAction SilentlyContinue }
         }
         $liberado = [math]::Max(0, $antes - (Get-LisoBytesLimpeza))
         $script:LisoLimpezaFeita = $true
@@ -1044,8 +1055,13 @@ function Invoke-LisoAplicar {
                     Write-LisoStatus 'JÁ ATIVO' $item.Nome 'Gray' '' 'Gray'
                 } else {
                     $script:LisoSemMudanca = $false
+                    $script:LisoManual = $null
                     & $ajuste.Aplicar $ajuste
-                    if ($script:LisoSemMudanca) {
+                    if ($script:LisoManual) {
+                        # O Windows não deixou terminar sozinho: mostra o que a pessoa pode fazer, sem contar como erro.
+                        $registro.status = 'nao-se-aplica'; $contagem.naoSeAplica++
+                        Write-LisoStatus 'PULADO' $item.Nome $Cor.Suave $script:LisoManual $Cor.Texto
+                    } elseif ($script:LisoSemMudanca) {
                         # O ajuste perguntou e a pessoa não escolheu nada: não mudou nada, então não conta como aplicado.
                         $registro.status = 'nao-se-aplica'; $contagem.naoSeAplica++
                         Write-LisoStatus 'PULADO' $item.Nome $Cor.Suave 'nenhum programa escolhido' $Cor.Suave
